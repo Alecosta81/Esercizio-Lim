@@ -7,21 +7,22 @@ body{
     background-repeat: no-repeat;
 }
 
+.center-h{
+    margin-left: auto;
+    margin-right: auto;
+}
+
 .container{
     margin-top: 56px;
     align-content: center;
     width: 860px;
     height: 600px;
-    margin-left: auto;
-    margin-right: auto;
     background-color: rgba(0, 0, 0, 0.65);
     border-radius: 10px 10px 10px 10px
 }
 
 img{
     display: block;
-    margin-left: auto;
-    margin-right: auto;
 }
 .carattere {
     font-style: normal;
@@ -57,21 +58,19 @@ strong{font-size: 18px;}
 
 p{font-size: 14px;}
 
+.charge{
+    height: 20px;
+    border-radius: 5px 5px 5px 5px;
+}
 .orange{
     background : rgb(255, 177, 33);
     width: 350px;
-    height: 20px;
-    border-radius: 5px 5px 5px 5px;
 }
 .green{
     background: rgb(65, 235, 65);
     width: 150px;
-    height: 20px;
-    border-radius: 5px 5px 5px 5px;
 }
 .red{
     background: rgb(255, 58, 58);
     width: 250px;
-    height: 20px;
-    border-radius: 5px 5px 5px 5px;
 }
