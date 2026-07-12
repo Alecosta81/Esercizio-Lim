@@ -22,53 +22,6 @@ if (!function_exists('debug_log')) {
   }
 }
 
-if (!function_exists('cassa_apply_zone_split_ritiro')) {
-  /**
-   * Quando la focacceria è splittata su più zone forno, l'orario_ritiro
-   * effettivo è lo slot dell'ULTIMA zona allocata (lo slot selezionato più il
-   * distacco fra la prima e l'ultima zona). NON viene aggiunto il cook_time:
-   * lo slot selezionato/splittato è definitivo.
-   */
-  function cassa_apply_zone_split_ritiro(?string $orarioRitiro, $meta): ?string {
-    if (empty($orarioRitiro) || !is_array($meta)) return $orarioRitiro;
-    $foc = $meta['foc'] ?? $meta['focacceria'] ?? null;
-    if (!is_array($foc)) return $orarioRitiro;
-
-    $zi = (isset($foc['forno_zone_info']) && is_array($foc['forno_zone_info'])) ? $foc['forno_zone_info'] : [];
-    $zoneSlots = (isset($zi['zone_slots']) && is_array($zi['zone_slots'])) ? $zi['zone_slots'] : [];
-
-    // Delta reale fra la prima e l'ultima zona allocata (gestisce anche eventuali salti)
-    $minStart = null; $maxStart = null;
-    foreach ($zoneSlots as $zs) {
-      if (!is_array($zs) || empty($zs['start'])) continue;
-      try { $s = new DateTime((string)$zs['start']); } catch (Throwable $_) { continue; }
-      if ($minStart === null || $s < $minStart) $minStart = $s;
-      if ($maxStart === null || $s > $maxStart) $maxStart = $s;
-    }
-
-    $shiftMin = null;
-    if ($minStart && $maxStart) {
-      $shiftMin = (int) round(($maxStart->getTimestamp() - $minStart->getTimestamp()) / 60);
-    } else {
-      // Fallback: (n_zone - 1) * stagger
-      $nZones = count($zoneSlots);
-      if ($nZones < 1) $nZones = (int) ($foc['req_zones'] ?? 0);
-      $stagger = (int) ($zi['zone_stagger_min'] ?? 1);
-      if ($stagger <= 0) $stagger = 1;
-      if ($nZones > 1) $shiftMin = ($nZones - 1) * $stagger;
-    }
-
-    if (!$shiftMin || $shiftMin <= 0) return $orarioRitiro;
-    try {
-      $dt = new DateTime($orarioRitiro);
-      $dt->modify('+' . $shiftMin . ' minutes');
-      return $dt->format('Y-m-d H:i:s');
-    } catch (Throwable $_) {
-      return $orarioRitiro;
-    }
-  }
-}
-
 $raw = $_POST['data'] ?? '';
 debug_log(['add_payload'=>is_string($raw)?substr($raw,0,2000):null]);
 $data = json_decode($raw, true);
@@ -115,9 +68,6 @@ if ($tipo === 'consegna') {
   // Per ritiro: solo orario_ritiro
   $orC = null;
 }
-
-// Focaccia splittata su più zone: usa lo slot dell'ultima zona come orario_ritiro
-$orR = cassa_apply_zone_split_ritiro($orR, $metaResponse);
 
 $data['orario_ritiro'] = $orR;
 $data['orario_consegna'] = $orC;
