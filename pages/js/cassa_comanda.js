@@ -884,8 +884,10 @@ $(document).off('submit.cassaComanda').on('submit.cassaComanda', '#form-nuova-co
   }
 });
 
-// DRAFT MODE: disabilitato di default, abilitato solo in modifica comanda esistente
-window.CASSA_DRAFT_MODE = false;
+// DRAFT MODE: default UNICO = false, abilitato solo in modifica comanda esistente.
+// Non sovrascrive un valore gia' impostato: evita che l'ordine di caricamento
+// tra cassa.js e cassa_comanda.js cambi il comportamento (creazione bozze vuote).
+if (typeof window.CASSA_DRAFT_MODE === 'undefined') window.CASSA_DRAFT_MODE = false;
 
 try {
   var k = 'pizzeria_draft_token';
