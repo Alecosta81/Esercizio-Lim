@@ -22,15 +22,39 @@ try {
   $when = $req['orario_consegna'] ?? $req['orario_ritiro'] ?? ($day.' 00:00:00');
   try { $whenDt = new DateTime($when); } catch (Throwable $_) { $whenDt = new DateTime($day.' 00:00:00'); }
 
-  // ensure PIZZERIA_DATA is defined (fallback to project-level "data" directory)
-  if (!defined('PIZZERIA_DATA')) {
-    // path: .../Pizzeria/data relative to this file (pages/api/comande/actions)
-    define('PIZZERIA_DATA', realpath(__DIR__ . '/../../../../data') ?: (__DIR__ . '/../../../../data'));
+  // Registro produzione: ora salvato nel DB (tabella production_pizzeria).
+  // Il vecchio file production_pizzeria_$day.json resta solo come fallback legacy.
+  $production_reg = [];
+  try {
+    global $pdo;
+    if (isset($pdo) && $pdo instanceof PDO) {
+      $stmt = $pdo->prepare('SELECT * FROM production_pizzeria WHERE giorno = ? ORDER BY slot_key, comanda_id');
+      $stmt->execute([$day]);
+      foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $dbRow) {
+        $slot = $dbRow['slot_key'];
+        if (!isset($production_reg[$slot])) $production_reg[$slot] = [];
+        $production_reg[$slot][] = [
+          'id' => (int)$dbRow['comanda_id'],
+          'meta' => json_decode($dbRow['meta'] ?? '{}', true) ?: [],
+          'prodotti' => json_decode($dbRow['prodotti'] ?? '[]', true) ?: [],
+          'tipo' => $dbRow['tipo'],
+        ];
+      }
+    }
+  } catch (Throwable $e) {
+    error_log('suggest_pizzeria_slot: DB read ERROR: ' . $e->getMessage());
   }
 
-  $fileProd = PIZZERIA_DATA . '/production_pizzeria_' . $day . '.json';
-  $production_reg = is_file($fileProd) ? (loadJsonLenient($fileProd) ?: []) : [];
-  if (!is_array($production_reg)) $production_reg = [];
+  // Fallback al file JSON legacy se il DB è vuoto/non disponibile
+  if (empty($production_reg)) {
+    if (!defined('PIZZERIA_DATA')) {
+      // path: .../Pizzeria/data relative to this file (pages/api/comande/actions)
+      define('PIZZERIA_DATA', realpath(__DIR__ . '/../../../../data') ?: (__DIR__ . '/../../../../data'));
+    }
+    $fileProd = PIZZERIA_DATA . '/production_pizzeria_' . $day . '.json';
+    $production_reg = is_file($fileProd) ? (loadJsonLenient($fileProd) ?: []) : [];
+    if (!is_array($production_reg)) $production_reg = [];
+  }
 
   // build reg excluding current id
   $reg = [];
